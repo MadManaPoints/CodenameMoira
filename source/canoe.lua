@@ -8,8 +8,9 @@ end
 
 local ticksPerRevolution = 1
 local crankMargin = 10
-local upsideDown = false
+local upsideDown, upsideDownTimerCheck = false, false
 local flipCheck = false
+local canFlip = true
 local flipTimer = nil
 
 local velocity, drag <const> = 0, 0.005
@@ -140,37 +141,57 @@ function Canoe:update()
     end
 
     -- Flip player, background and all room objects based on Playdate orientation
-    if gravityY <= -0.7 and not upsideDown and not atTarget then
-        upsideDown = true                                      -- Run block only once
-        self:moveTo(400 - self.x, 240 - self.y)                -- Move player
-        self.room:moveTo(400 - self.room.x, 240 - self.room.y) -- Move room bg
-        self:setRotation(self:getRotation() + 180)             -- Flip player
-        self.room:setRotation(180)                             -- Flip room bg
+    if gravityY <= -0.6 and not atTarget then
+        if not upsideDownTimerCheck then                    -- Check if flip timer has gone off
+            upsideDownTimerCheck = true
+            if flipTimer ~= nil then flipTimer:remove() end -- Remove timer
 
-        for i = 1, #self.roomObjects - 1 do
-            self.roomObjects[i]:moveTo -- Move room objects into flipped positions
-            (
-                400 - self.roomObjects[i].x - self.offsets[i]["x"],
-                240 - self.roomObjects[i].y - self.offsets[i]["y"]
-            )
+            local function flipTimerCallback()
+                if upsideDown then return end                          -- Don't run if player is already upside down
+                upsideDown = true                                      -- Run block only once
+                self:moveTo(400 - self.x, 240 - self.y)                -- Move player
+                self.room:moveTo(400 - self.room.x, 240 - self.room.y) -- Move room bg
+                self:setRotation(self:getRotation() + 180)             -- Flip player
+                self.room:setRotation(180)                             -- Flip room bg
 
-            self.roomObjects[i]:setRotation(180) -- Flip room objects
+                for i = 1, #self.roomObjects - 1 do
+                    self.roomObjects[i]:moveTo -- Move room objects into flipped positions
+                    (
+                        400 - self.roomObjects[i].x - self.offsets[i]["x"],
+                        240 - self.roomObjects[i].y - self.offsets[i]["y"]
+                    )
+
+                    self.roomObjects[i]:setRotation(180) -- Flip room objects
+                end
+            end
+
+            flipTimer = pd.timer.new(200, flipTimerCallback) -- Create 0.2 second timer to forgive accidental flip
         end
-    elseif (atTarget or gravityY >= 0.7) and upsideDown then
-        upsideDown = false                                     -- Run block only once
-        self:moveTo(400 - self.x, 240 - self.y)                -- Move player
-        self.room:moveTo(400 - self.room.x, 240 - self.room.y) -- Move room bg
-        self:setRotation(self:getRotation() + 180)             -- Flip player
-        self.room:setRotation(0)                               -- Flip room bg
+    elseif atTarget or gravityY >= 0.6 then
+        if upsideDownTimerCheck then                        -- Check if flip timer has gone off
+            upsideDownTimerCheck = false
+            if flipTimer ~= nil then flipTimer:remove() end -- Remove timer
 
-        for i = 1, #self.roomObjects - 1 do
-            self.roomObjects[i]:moveTo -- Move room objects into standard positions
-            (
-                400 - self.roomObjects[i].x - self.offsets[i]["x"],
-                240 - self.roomObjects[i].y - self.offsets[i]["y"]
-            )
+            local function flipTimerCallback()
+                if not upsideDown then return end
+                upsideDown = false                                     -- Run block only once
+                self:moveTo(400 - self.x, 240 - self.y)                -- Move player
+                self.room:moveTo(400 - self.room.x, 240 - self.room.y) -- Move room bg
+                self:setRotation(self:getRotation() + 180)             -- Flip player
+                self.room:setRotation(0)                               -- Flip room bg
 
-            self.roomObjects[i]:setRotation(0) -- Flip room objects
+                for i = 1, #self.roomObjects - 1 do
+                    self.roomObjects[i]:moveTo -- Move room objects into standard positions
+                    (
+                        400 - self.roomObjects[i].x - self.offsets[i]["x"],
+                        240 - self.roomObjects[i].y - self.offsets[i]["y"]
+                    )
+
+                    self.roomObjects[i]:setRotation(0) -- Flip room objects
+                end
+            end
+
+            flipTimer = pd.timer.new(200, flipTimerCallback) -- Create 0.2 second timer to forgive accidental flip
         end
     end
 

@@ -59,7 +59,7 @@ function StartDialogue(text, _onClose)
     pd.inputHandlers.push(dialogue:getInputHandlers())
     -- Override the function to pop the handlers When the box closes
     function dialogue:onClose()
-        playdate.inputHandlers.pop()
+        pd.inputHandlers.pop()
         _onClose()
         Dialogue = nil
     end
@@ -71,8 +71,18 @@ end
 
 local onDialogueEnd = function()
     CurrentDay += 1
-    GAME_MANAGER:canoeSwitch(Room(20, "images/rooms/canoeing/canoeMap1", nil, true))
+    -- Fishing Test--
+    ---[[
+    GAME_MANAGER:switchScene(Room(21, "images/rooms/canoeing/room4", nil, nil)) -- Fishing minigame
+    local fishing = Fishing()
+    --]]
 
+    --Canoe Test--
+    --[[
+    GAME_MANAGER:canoeSwitch(Room(20, "images/rooms/canoeing/canoeMap1", nil, true))
+    --]]
+
+    --Actual Game--
     --[[
     GAME_MANAGER:switchScene
     (

@@ -126,7 +126,7 @@ Trackers =
                     right = 3,
                     ["enemies"] =
                     {
-                        ["monster1"] = { false, x = 0, y = 0 },
+                        monster1 = { false, x = 0, y = 0 },
                         ["monster2"] = { false, x = 0, y = 0 },
                         ["monster3"] = { false, x = 0, y = 0 }
                     }

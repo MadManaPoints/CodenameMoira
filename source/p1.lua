@@ -548,8 +548,6 @@ function P1:logFishing()
             if self.casting then self.casting = false end
             local change, acceleratedChange = pd.getCrankChange()
             local goalX, goalY = self.x, self.y
-            -- Yoko Ogawa short story collection (author of The Housekeeper and the Professor)
-            -- Kazulo Ishiguro (British)
 
             if change > 30 and self.reeling then
                 if not minigame1 then

@@ -1,4 +1,3 @@
--- VERLET INTEGRATION TESTING ZONE --
 -- Source: https://www.lexaloffle.com/bbs/?tid=154658
 --[[ This script was made with a ton of help from the above post. Credit to jonckjunior]] --
 
@@ -35,17 +34,15 @@ end
 local startX, startY = 0, 0   -- to store initial position
 local playerX, playerY = 0, 0 -- track player position
 local lineX, lineY = 0, 0     -- target for final point
-local goalX, goalY
 
-local totalPoints      -- total number of verlet points created
-local updateX = 0      -- to update sine wave
-local num, pnum = 1, 1 -- num and previous number of verlet points to track changes
+local totalPoints             -- total number of verlet points created
+local updateX = 0             -- to update sine wave
+local num, pnum = 1, 1        -- num and previous number of verlet points to track changes
 
 local launch = false
 local distToTarget, distPerStep -- distance from player to point
 
 local casting = false           -- starts coroutine to move and create points
-local reeling = false           -- true when player is latched on to target
 local castX, castY = 0, 0
 
 local co = nil -- coroutine
@@ -61,10 +58,12 @@ class('Verlet').extends(gfx.sprite)
 
 function Verlet:init(x, y, _goalX, _goalY, isGrapple)
     startX, startY, playerX, playerY, lineX, lineY = x, y, x, y, x, y
-    goalX, goalY = _goalX, _goalY
+    self.goalX, self.goalY = _goalX, _goalY
     self:moveTo(200, 120)
     self:setSize(400, 240)
     self.isGrapple = isGrapple
+    self.reeling = false -- true when player is latched on to target
+    self.goneFishing = nil
     self:setZIndex(4)
     gfx.setLineWidth(3)
     gfx.setLineCapStyle(gfx.kLineCapStyleRound)
@@ -73,7 +72,7 @@ end
 
 function Verlet:reset()
     casting = false
-    reeling = false
+    self.reeling = false
 
     for point in ipairs(verletPoints) do
         verletPoints[point] = nil
@@ -83,11 +82,13 @@ function Verlet:reset()
 end
 
 function Verlet:update()
-    if Manny == nil and not testing then return end
+    if Manny == nil and not testing and not self.goneFishing then return end
 
     if Manny ~= nil then
         playerX, playerY = Manny.x, Manny.y
-    else
+    elseif self.goneFishing and self.reeling then
+        lineX, lineY = self.goalX, self.goalY
+    elseif testing then
         startX, startY = playerX, playerY
         -- Move Guy (*TESTING ONLY*) --
         if not casting then
@@ -113,16 +114,16 @@ function Verlet:update()
         coroutine.resume(co) -- Update coroutine if it exists
     end
 
-    if not casting and not reeling then
-        if pd.buttonJustPressed('A') or Manny ~= nil then
+    if not casting and not self.reeling then
+        if pd.buttonJustPressed('A') or Manny ~= nil or self.goneFishing then
             print("CAST")
             -- Start coroutine
-            self:castLine(playerX, playerY, goalX, goalY)
+            self:castLine(playerX, playerY, self.goalX, self.goalY)
             casting = true
         end
     end
 
-    if not reeling then return end -- continue only when cast has reached its target
+    if not self.reeling then return end -- continue only when cast has reached its target
 
     local _dx = lineX - playerX
     local _dy = lineY - playerY
@@ -150,7 +151,7 @@ function Verlet:update()
         table.remove(verletPoints, #verletPoints)
     elseif #verletPoints ~= numberOfPoints then
         if #verletPoints == 0 then
-            addPoint(goalX, goalY)
+            addPoint(self.goalX, self.goalY)
         else
             addPoint(verletPoints[#verletPoints].x, verletPoints[#verletPoints].y)
         end
@@ -161,7 +162,7 @@ function Verlet:update()
 end
 
 function Verlet:draw(x, y, width, height)
-    if Manny == nil and not testing then return end
+    if Manny == nil and not testing and not self.goneFishing then return end
     x, y = 0, 0
     width, height = 400, 240
     --gfx.setLineWidth(1)
@@ -169,7 +170,7 @@ function Verlet:draw(x, y, width, height)
 
     if Manny == nil then
         gfx.fillCircleAtPoint(playerX, playerY, 10)
-        gfx.drawCircleAtPoint(goalX, goalY, 5)
+        gfx.drawCircleAtPoint(self.goalX, self.goalY, 5)
     end
     -- Connect first point to player
     if #verletPoints > 0 then
@@ -188,7 +189,7 @@ function Verlet:draw(x, y, width, height)
     -- Last pin (target)
 
     --if self.isGrapple then
-    --    verletPoints[#verletPoints].x, verletPoints[#verletPoints].y = goalX, goalY
+    --    verletPoints[#verletPoints].x, verletPoints[#verletPoints].y = self.goalX, self.goalY
     --else
     verletPoints[#verletPoints].x, verletPoints[#verletPoints].y = lineX, lineY
     --end
@@ -209,8 +210,8 @@ function Verlet:draw(x, y, width, height)
         end
     end
 
-    if reeling then
-        gfx.drawLine(verletPoints[#verletPoints].x, verletPoints[#verletPoints].y, goalX, goalY)
+    if self.reeling then
+        gfx.drawLine(verletPoints[#verletPoints].x, verletPoints[#verletPoints].y, self.goalX, self.goalY)
     end
 
     gfx.setColor(gfx.kColorWhite)
@@ -291,7 +292,7 @@ function Verlet:castLine(x1, y1, x2, y2)
                 closeProximityOffset = 2
 
                 for i = 1, 2 do
-                    addPoint(goalX, goalY) -- prevent weird offset when player is too close to goal
+                    addPoint(self.goalX, self.goalY) -- prevent weird offset when player is too close to goal
                 end
             else
                 for i = 2, distPerStep do
@@ -316,11 +317,15 @@ function Verlet:castLine(x1, y1, x2, y2)
 
         lineX, lineY = endX, endY
 
-        reeling = true
+        self.reeling = true
         casting = false
 
         if Manny ~= nil and self.isGrapple then Manny.reeling = true end
     end
 
     co = coroutine.create(moveToTarget)
+end
+
+function Verlet:collisionResponse(other)
+    return 'overlap'
 end
