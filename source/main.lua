@@ -34,6 +34,7 @@ import "ladle"
 import "chopping"
 import "flashlight"
 import "fishing"
+import "FishStats"
 import "sword"
 
 --- OTHER SCRIPTS ---

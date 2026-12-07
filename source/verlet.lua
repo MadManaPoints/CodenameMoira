@@ -64,6 +64,7 @@ function Verlet:init(x, y, _goalX, _goalY, isGrapple)
     self.isGrapple = isGrapple
     self.reeling = false -- true when player is latched on to target
     self.goneFishing = nil
+    self.latched = nil
     self:setZIndex(4)
     gfx.setLineWidth(3)
     gfx.setLineCapStyle(gfx.kLineCapStyleRound)
@@ -83,7 +84,6 @@ end
 
 function Verlet:update()
     if Manny == nil and not testing and not self.goneFishing then return end
-
     if Manny ~= nil then
         playerX, playerY = Manny.x, Manny.y
     elseif self.goneFishing and self.reeling then

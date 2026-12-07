@@ -256,6 +256,12 @@ function Manager:canoeSwitch(scene)
     self.room:add()
 end
 
+function Manager:fishScreen(fishType, fishSize, fishWeight)
+    gfx.sprite.removeAll()
+    local fishyGuy = WorldObject(200, 120, "images/fishyGuy", 1)
+    local fishStats = FishStats(fishType, fishSize, fishWeight)
+end
+
 function Manager:cookingSwitch(scene)
     self.room = scene
     gfx.sprite.removeAll()
